@@ -1,27 +1,35 @@
-
 package com.livemart.backend.controller;
 
 import com.livemart.backend.dto.PaymentCreateRequest;
 import com.livemart.backend.dto.PaymentDto;
 import com.livemart.backend.service.PaymentService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/payments")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class PaymentController {
 
-    private final PaymentService service;
+    private final PaymentService paymentService;
 
-    @PostMapping
-    public PaymentDto confirm(@Valid @RequestBody PaymentCreateRequest req) {
-        return service.confirm(req);
+    /**
+     * Create or update a payment for an order.
+     * POST /api/v1/payments/confirm
+     */
+    @PostMapping("/payments/confirm")
+    public PaymentDto confirm(@RequestBody PaymentCreateRequest req) {
+        return paymentService.confirm(req);
     }
 
-    @GetMapping("/{orderId}")
+    /**
+     * Get payment by orderId.
+     * GET /api/v1/payments/{orderId}
+     */
+    @GetMapping("/payments/{orderId}")
     public PaymentDto get(@PathVariable Long orderId) {
-        return service.get(orderId);
+        return paymentService.get(orderId);
     }
 }
+
+

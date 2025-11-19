@@ -1,14 +1,17 @@
 package com.livemart.backend.controller;
 
 import com.livemart.backend.dto.ProductDto;
-import com.livemart.backend.dto.ProductDto;
+import com.livemart.backend.dto.ProductUpdateRequest;
 import com.livemart.backend.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @RequestMapping("/api/v1") @RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
 public class ProductController {
+
     private final ProductService service;
 
     @GetMapping("/products")
@@ -23,7 +26,9 @@ public class ProductController {
     }
 
     @GetMapping("/products/{id}")
-    public ProductDto get(@PathVariable Long id) { return service.get(id); }
+    public ProductDto get(@PathVariable Long id) {
+        return service.get(id);
+    }
 
     @GetMapping("/products/search")
     public Page<ProductDto> search(
@@ -34,5 +39,13 @@ public class ProductController {
             @RequestParam(defaultValue="20") int limit) {
         return service.list(category, region, null, q, page, limit);
     }
+
+    @PutMapping("/products/{id}")
+    public ProductDto updateProduct(
+            @PathVariable Long id,
+            @RequestBody ProductUpdateRequest req) {
+        return service.update(id, req.getPrice(), req.getStock());
+    }
 }
+
 
