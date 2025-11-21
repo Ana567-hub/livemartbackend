@@ -1,11 +1,10 @@
 package com.livemart.backend.dto;
 
-import jakarta.validation.constraints.*;
 import lombok.*;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class LoginRequest {
-    @Email @NotBlank private String email;
-    @NotBlank private String password;
+    private String email;
+    private String password;
 }
 

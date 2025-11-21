@@ -3,17 +3,30 @@ package com.livemart.backend.model;
 import jakarta.persistence.*;
 import lombok.*;
 
-@Entity @Table(name="products")
+import java.time.Instant;
+
+@Entity
+@Table(name = "products")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Product {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
-    @Column(nullable=false) private String name;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
     private String category;
     private String unit;
-    @Column(nullable=false) private Double price;
-    private String region;
-    private String vendor;
+    private Double price;
     private Integer stock;
     private Integer caloriesPer100g;
-    @Column(length=1000) private String description;
+    private String description;
+    private String region;
+    private String vendor;
+
+    // new fields:
+    private Instant availableFrom;     // when product becomes available
+    private Boolean proxyAvailable;    // for wholesaler -> retailer flows
+    private String vendorName;         // duplicate of vendor but clearer
+
+    // convenience
+    public boolean isInStock() { return stock != null && stock > 0; }
 }

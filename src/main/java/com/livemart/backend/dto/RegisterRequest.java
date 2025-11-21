@@ -1,13 +1,24 @@
 package com.livemart.backend.dto;
 
-import jakarta.validation.constraints.*;
-import lombok.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Data
 public class RegisterRequest {
-    @NotBlank private String name;
-    @Email @NotBlank private String email;
-    @NotBlank private String password;
-    private String region; // optional
+    @NotBlank
+    private String name;
+
+    @NotBlank @Email
+    private String email;
+
+    @NotBlank
+    private String password;
+
+    // Accept role as a string from client (we'll parse it safely server-side)
+    private String role;
+
+    private String region;
 }
+
 

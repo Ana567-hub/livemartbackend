@@ -1,11 +1,13 @@
 package com.livemart.backend.dto;
 
-import lombok.*;
+import lombok.Data;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Data
 public class OrderItemDto {
+    private Long productId;
     private String name;
     private Integer qty;
-    private Double unit_price;
-    private Long product_id;
+    private Double unitPrice;
+    private Double lineTotal;
 }
+

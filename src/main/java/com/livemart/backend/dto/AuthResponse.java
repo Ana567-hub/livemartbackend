@@ -1,9 +1,16 @@
 package com.livemart.backend.dto;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor  // <-- THIS MAKES THE CONSTRUCTOR PUBLIC
 public class AuthResponse {
-    private String token;    // UUID token
-    private UserMeDto user;  // basic user info
+
+    private String token;
+    private UserDto user;
 }

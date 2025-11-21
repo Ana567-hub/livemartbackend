@@ -7,7 +7,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@RestController @RequestMapping("/api/v1") @RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
 public class VendorController {
     private final VendorService service;
 
@@ -15,5 +17,13 @@ public class VendorController {
     public List<VendorDto> list(@RequestParam(required = false) String region) {
         return service.list(region);
     }
+
+    // <-- add this
+    @GetMapping("/vendors/{id}")
+    public VendorDto getById(@PathVariable("id") Long id) {
+        return service.getById(id);
+    }
+
 }
+
 

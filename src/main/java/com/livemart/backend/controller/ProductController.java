@@ -1,11 +1,13 @@
 package com.livemart.backend.controller;
 
-import com.livemart.backend.dto.ProductDto;
-import com.livemart.backend.dto.ProductUpdateRequest;
+import com.livemart.backend.model.Product;
 import com.livemart.backend.service.ProductService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -14,38 +16,57 @@ public class ProductController {
 
     private final ProductService service;
 
+    // -------------------------------------
+    // GET ALL PRODUCTS
+    // -------------------------------------
     @GetMapping("/products")
-    public Page<ProductDto> list(
-            @RequestParam(required=false) String category,
-            @RequestParam(required=false) String region,
-            @RequestParam(required=false) String vendor,
-            @RequestParam(name="query", required=false) String query,
-            @RequestParam(defaultValue="0") int page,
-            @RequestParam(defaultValue="20") int limit) {
-        return service.list(category, region, vendor, query, page, limit);
+    public ResponseEntity<?> listProducts(
+            @RequestParam(required = false) String query
+    ) {
+        if (query != null && !query.isBlank()) {
+            return ResponseEntity.ok(service.search(query));
+        }
+        return ResponseEntity.ok(service.getAll());
     }
 
+    // -------------------------------------
+    // GET PRODUCT BY ID
+    // -------------------------------------
     @GetMapping("/products/{id}")
-    public ProductDto get(@PathVariable Long id) {
-        return service.get(id);
+    public ResponseEntity<?> getOne(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
     }
 
-    @GetMapping("/products/search")
-    public Page<ProductDto> search(
-            @RequestParam(name="q", required=false) String q,
-            @RequestParam(required=false) String region,
-            @RequestParam(required=false) String category,
-            @RequestParam(defaultValue="0") int page,
-            @RequestParam(defaultValue="20") int limit) {
-        return service.list(category, region, null, q, page, limit);
+    // -------------------------------------
+    // CREATE PRODUCT
+    // -------------------------------------
+    @PostMapping("/products")
+    public ResponseEntity<?> createProduct(@RequestBody Product p) {
+        Product saved = service.save(p);
+        return ResponseEntity.ok(saved);
     }
 
+    // -------------------------------------
+    // UPDATE PRODUCT
+    // -------------------------------------
     @PutMapping("/products/{id}")
-    public ProductDto updateProduct(
+    public ResponseEntity<?> updateProduct(
             @PathVariable Long id,
-            @RequestBody ProductUpdateRequest req) {
-        return service.update(id, req.getPrice(), req.getStock());
+            @RequestBody Product req
+    ) {
+        Product updated = service.update(id, req);
+        return ResponseEntity.ok(updated);
+    }
+
+    // -------------------------------------
+    // DELETE PRODUCT
+    // -------------------------------------
+    @DeleteMapping("/products/{id}")
+    public ResponseEntity<?> deleteProduct(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.ok(Map.of("message", "Product deleted"));
     }
 }
+
 
 

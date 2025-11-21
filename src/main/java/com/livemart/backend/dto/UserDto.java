@@ -3,11 +3,13 @@ package com.livemart.backend.dto;
 import lombok.*;
 
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-public class UserMeDto {
+public class UserDto {
     private Long id;
     private String name;
     private String email;
+    private String role;         // String name of Role enum
     private String region;
-    private Integer loyalty_points;
+    private Integer loyaltyPoints;
+    private Boolean verified;
 }
 

@@ -1,18 +1,28 @@
 package com.livemart.backend.dto;
 
-import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.Data;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+import java.time.LocalDate;
+import java.util.List;
+
+@Data
 public class OrderCreateRequest {
-    @NotNull @JsonAlias({"address_id","addressId"})
-    private Long addressId;
 
-    @NotNull @JsonAlias({"payment_method","paymentMethod"})
-    private String paymentMethod;     // card|upi|cod
+    @NotNull
+    private Long deliveryAddressId;
 
-    @JsonAlias({"is_offline","isOffline"})
-    private Boolean isOffline;        // default false if null
+    // Accept date only "yyyy-MM-dd" — will convert in service
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    private LocalDate deliveryDate;
+
+    private String paymentMethod;
+    private Boolean isOffline = false;
+
+    @Valid
+    private List<OrderItemRequest> items; // optional — if absent, create from cart
 }
+
 

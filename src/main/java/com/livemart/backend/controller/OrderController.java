@@ -1,60 +1,136 @@
 package com.livemart.backend.controller;
 
 import com.livemart.backend.dto.OrderCreateRequest;
-import com.livemart.backend.dto.OrderDto;
+import com.livemart.backend.dto.OrderResponse;
+import com.livemart.backend.model.Order;
 import com.livemart.backend.service.OrderService;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.servlet.http.HttpServletRequest;
+import java.security.Principal;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class OrderController {
 
-    private final OrderService service;
+    private final OrderService orderService;
 
-    private Long userIdFromHeader(String header) {
-        return (header == null || header.isBlank()) ? 1L : Long.parseLong(header);
+    private Long resolveUserId(Principal principal, HttpServletRequest req) {
+        if (principal != null) {
+            try {
+                return Long.valueOf(principal.getName());
+            } catch (Exception ignored) {}
+        }
+        String header = req.getHeader("X-User-Id");
+        if (header != null && !header.isBlank()) {
+            try {
+                return Long.valueOf(header.trim());
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
-    // 1) CREATE (checkout)
     @PostMapping("/orders")
-    public OrderDto checkout(@RequestHeader(value="X-User-Id", required=false) String userHeader,
-                             @Valid @RequestBody OrderCreateRequest req) {
-        return service.checkout(userIdFromHeader(userHeader), req);
+    public ResponseEntity<Object> createOrder(
+            @Valid @RequestBody OrderCreateRequest body,
+            Principal principal,
+            HttpServletRequest request) {
+
+        try {
+            Long userId = resolveUserId(principal, request);
+
+            if (body.getItems() == null || body.getItems().isEmpty()) {
+
+                if (userId == null) {
+                    return ResponseEntity.status(401).body(
+                            java.util.Map.of("error", "authentication_required"));
+                }
+
+                Order o = orderService.createOrderFromCart(
+                        userId,
+                        body.getDeliveryAddressId(),
+                        body.getDeliveryDate(),
+                        body.getPaymentMethod(),
+                        body.getIsOffline()
+                );
+
+                return ResponseEntity.status(201).body(OrderResponse.from(o));
+            }
+
+            Order o = orderService.createOrderFromItems(userId, body);
+            return ResponseEntity.status(201).body(OrderResponse.from(o));
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.status(500).body(
+                    java.util.Map.of(
+                            "error", ex.getMessage() == null ? "unknown_error" : ex.getMessage()
+                    )
+            );
+        }
     }
 
-    // 2) LIST my orders
     @GetMapping("/orders")
-    public List<OrderDto> list(@RequestHeader(value="X-User-Id", required=false) String userHeader) {
-        return service.list(userIdFromHeader(userHeader));
+    public ResponseEntity<Object> listOrders(Principal principal, HttpServletRequest req) {
+        Long userId = resolveUserId(principal, req);
+        if (userId == null)
+            return ResponseEntity.status(401).body(java.util.Map.of("error", "authentication_required"));
+
+        List<Order> orders = orderService.listOrdersForUser(userId);
+        return ResponseEntity.ok(
+                orders.stream().map(OrderResponse::from).collect(Collectors.toList())
+        );
     }
 
-    // 3) GET one order
-    @GetMapping("/orders/{orderId}")
-    public OrderDto get(@RequestHeader(value="X-User-Id", required=false) String userHeader,
-                        @PathVariable Long orderId) {
-        return service.get(userIdFromHeader(userHeader), orderId);
+    @GetMapping("/orders/{id}")
+    public ResponseEntity<?> getOrder(@PathVariable Long id,
+                                      Principal principal,
+                                      HttpServletRequest req) {
+        Long userId = resolveUserId(principal, req);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(java.util.Map.of("error", "authentication_required"));
+        }
+
+        // avoid building different generic ResponseEntity inside Optional pipeline
+        java.util.Optional<com.livemart.backend.model.Order> opt = orderService.getOrderForUser(userId, id);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(404).body(java.util.Map.of("error", "not_found"));
+        }
+
+        com.livemart.backend.model.Order order = opt.get();
+        com.livemart.backend.dto.OrderResponse.Resp resp = com.livemart.backend.dto.OrderResponse.from(order);
+        return ResponseEntity.ok(resp);
     }
 
-    // 4A) CANCEL (business endpoint that returns the updated order)
-    @PostMapping("/orders/{orderId}/cancel")
-    public OrderDto cancelReturningOrder(@RequestHeader(value="X-User-Id", required=false) String userHeader,
-                                         @PathVariable Long orderId) {
-        return service.cancel(userIdFromHeader(userHeader), orderId);
-    }
 
-    // 4B) CANCEL (REST-y DELETE that returns 204 No Content)
-    @DeleteMapping("/orders/{orderId}")
-    public void cancelNoContent(@RequestHeader(value="X-User-Id", required=false) String userHeader,
-                                @PathVariable Long orderId) {
-        service.cancel(userIdFromHeader(userHeader), orderId);
+    @PostMapping("/orders/{id}/cancel")
+    public ResponseEntity<Object> cancelOrder(@PathVariable Long id,
+                                              Principal principal,
+                                              HttpServletRequest req) {
+
+        Long userId = resolveUserId(principal, req);
+        if (userId == null)
+            return ResponseEntity.status(401).body(java.util.Map.of("error", "authentication_required"));
+
+        try {
+            Order o = orderService.cancelOrder(userId, id);
+            return ResponseEntity.ok(OrderResponse.from(o));
+
+        } catch (Exception ex) {
+            return ResponseEntity.status(400).body(
+                    java.util.Map.of(
+                            "error", ex.getMessage() == null ? "unknown_error" : ex.getMessage()
+                    )
+            );
+        }
     }
 }
-
-
 
 

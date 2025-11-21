@@ -1,4 +1,3 @@
-
 package com.livemart.backend.service;
 
 import com.livemart.backend.dto.VendorOrderSummaryDto;
@@ -21,12 +20,11 @@ public class VendorOrderService {
     private final UserRepository users;
 
     public List<VendorOrderSummaryDto> listForVendor(String vendorName) {
-        if (vendorName == null || vendorName.isBlank()) {
-            return List.of();
-        }
+
+        if (vendorName == null || vendorName.isBlank()) return List.of();
         String vendorLower = vendorName.trim().toLowerCase();
 
-        List<Order> all = orders.findAll();  // all orders for now
+        List<Order> all = orders.findAll(); // all orders
 
         List<VendorOrderSummaryDto> result = new ArrayList<>();
 
@@ -43,16 +41,15 @@ public class VendorOrderService {
 
             if (!hasVendorItem) continue;
 
-            // compute amount safely
+            // SAFELY compute amount
             double amount = (o.getTotalAmount() != null)
                     ? o.getTotalAmount()
-                    : o.getItems().stream()
-                    .mapToDouble(this::lineTotalSafe)
-                    .sum();
+                    : o.getItems().stream().mapToDouble(this::lineTotalSafe).sum();
 
-            // fetch customer info
+            // fetch user info
             String customerName = null;
             String customerEmail = null;
+
             if (o.getUserId() != null) {
                 Optional<User> uOpt = users.findById(o.getUserId());
                 if (uOpt.isPresent()) {
@@ -62,19 +59,21 @@ public class VendorOrderService {
                 }
             }
 
-            VendorOrderSummaryDto dto = VendorOrderSummaryDto.builder()
-                    .order_id(o.getId())
-                    .status(o.getStatus() != null ? o.getStatus().name() : null)
-                    .amount(amount)
-                    .customer_name(customerName)
-                    .customer_email(customerEmail)
-                    .created_at(o.getCreatedAt())
-                    .build();
+            result.add(
+                    VendorOrderSummaryDto.builder()
+                            .order_id(o.getId())
+                            .status(o.getStatus())   // <-- FIXED HERE
+                            .amount(amount)
+                            .customer_name(customerName)
+                            .customer_email(customerEmail)
+                            .created_at(o.getCreatedAt())
+                            .build()
+            );
 
-            result.add(dto);
+
         }
 
-        // newest first
+        // sort newest first
         return result.stream()
                 .sorted((a, b) -> {
                     if (a.getCreated_at() == null || b.getCreated_at() == null) return 0;
@@ -83,9 +82,10 @@ public class VendorOrderService {
                 .collect(Collectors.toList());
     }
 
+    // NEW: FIXED FOR SNAPSHOT FIELDS
     private double lineTotalSafe(OrderItem it) {
-        int qty = it.getQuantity() != null ? it.getQuantity() : 0;
         double price = it.getUnitPriceSnapshot() != null ? it.getUnitPriceSnapshot() : 0.0;
-        return qty * price;
+        int qty = it.getQuantity() != null ? it.getQuantity() : 0;
+        return price * qty;
     }
 }

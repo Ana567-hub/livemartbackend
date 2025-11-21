@@ -3,6 +3,7 @@ package com.livemart.backend.model;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "payments", indexes = {
@@ -16,6 +17,7 @@ public class Payment {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_id", nullable = false, unique = true)
+    @JsonIgnore
     private Order order;
 
     @Column(nullable = false)

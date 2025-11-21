@@ -1,26 +1,56 @@
 package com.livemart.backend.model;
 
+import com.livemart.backend.dto.UserDto;
 import jakarta.persistence.*;
 import lombok.*;
 
-@Entity @Table(name="users", indexes = {
-        @Index(name="idx_users_email_unique", columnList="email", unique=true)
-})
+@Entity
+@Table(name = "users")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class User {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
 
-    @Column(nullable=false) private String name;
-    @Column(nullable=false, unique=true) private String email;
+    // -----------------------------
+    // ENUM ROLE (THIS IS THE ONLY ONE!)
+    // -----------------------------
+    public enum Role {
+        CUSTOMER,
+        RETAILER,
+        WHOLESALER
+    }
 
-    private String region;
-    private Integer loyaltyPoints;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    // for password auth (we already have PasswordEncoder bean)
-    private String passwordHash;
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false)
+    private String password;
+
+    private String authToken;
 
     @Enumerated(EnumType.STRING)
     private Role role;
 
-    public enum Role { CUSTOMER, ADMIN }
+    private String region;
+
+    @Column(nullable = false)
+    private Integer loyaltyPoints = 0;
+
+    private Boolean verified = false;
+
+    public UserDto toDto() {
+        return UserDto.builder()
+                .id(this.id)
+                .name(this.name)
+                .email(this.email)
+                .role(this.role == null ? null : this.role.name())
+                .region(this.region)
+                .loyaltyPoints(this.loyaltyPoints)
+                .verified(this.verified)
+                .build();
+    }
 }
